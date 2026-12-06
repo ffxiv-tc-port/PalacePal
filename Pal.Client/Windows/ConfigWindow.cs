@@ -357,10 +357,10 @@ namespace Pal.Client.Windows
                 Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Party, ref P.Config.MinimapParty);
                 Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Active_Only, ref P.Config.MinimapActiveOnly);
                 ImGuiComponents.HelpMarker(Localization.pnMinimap_Active_Only_Help);
-                Spacing(true); ImGui.SetNextItemWidth(160f);
+                Spacing(true); ImGui.SetNextItemWidth(160f.Scale());
                 ImGui.SliderFloat(Localization.pnMinimap_Scale, ref P.Config.MinimapScale, 0.5f, 2f);
                 P.Config.MinimapScale = Math.Clamp(P.Config.MinimapScale, 0.5f, 2f);
-                Spacing(true); ImGui.SetNextItemWidth(160f);
+                Spacing(true); ImGui.SetNextItemWidth(160f.Scale());
                 ImGui.SliderFloat(Localization.pnMinimap_Opacity, ref P.Config.MinimapOpacity, 0f, 1f);
                 P.Config.MinimapOpacity = Math.Clamp(P.Config.MinimapOpacity, 0f, 1f);
                 Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Lock, ref P.Config.MinimapLocked);
@@ -373,7 +373,7 @@ namespace Pal.Client.Windows
             ImGuiEx.Text(Localization.pnCommon_settings);
             if (ImGuiGroup.BeginGroupBox())
             {
-                ImGui.SetNextItemWidth(200f);
+                ImGui.SetNextItemWidth(200f.Scale());
                 ImGui.SliderFloat(Localization.pnText_overlay_font_scale, ref P.Config.OverlayFScale, 0.1f, 5f);
                 bool overlayScaleEdited = ImGui.IsItemDeactivatedAfterEdit();
                 P.Config.OverlayFScale.ValidateRange(0.1f, 10f);
@@ -384,7 +384,7 @@ namespace Pal.Client.Windows
                     UpdateRender();
                     Plugin.P._rootScope!.ServiceProvider.GetRequiredService<RenderAdapter>()._implementation.TrapLabelsNeedRefresh = true;
                 }
-                ImGui.SetNextItemWidth(200f);
+                ImGui.SetNextItemWidth(200f.Scale());
                 ImGui.SliderFloat(Localization.pnUnconfirmed_Marker_Opacity, ref P.Config.UnconfirmedMarkerAlpha, 0.05f, 1f);
                 P.Config.UnconfirmedMarkerAlpha.ValidateRange(0.05f, 1f);
                 ImGuiComponents.HelpMarker(Localization.pnUnconfirmed_Marker_Opacity_Help);
@@ -402,7 +402,7 @@ namespace Pal.Client.Windows
         private static void DrawCommunityThreshold(string id, ref int threshold)
         {
             Spacing(true);
-            ImGui.SetNextItemWidth(120f);
+            ImGui.SetNextItemWidth(120f.Scale());
             ImGui.SliderInt(Localization.pnCommunity_Min_Confirmations + id, ref threshold, 0, CommunityThreshold.Max);
             threshold = Math.Clamp(threshold, 0, CommunityThreshold.Max);
             ImGuiComponents.HelpMarker(Localization.pnCommunity_Min_Confirmations_Help);
