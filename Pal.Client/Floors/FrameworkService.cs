@@ -48,6 +48,9 @@ namespace Pal.Client.Floors
         // 上次看到的 SplatoonAPI 連線代數（每次連上 Splatoon 加一）；建構時取初值，之後只在 framework 執行緒讀寫。
         private int _splatoonVersion = Splatoon.Version;
 
+        // 本段斷線期間已記過一行（每段斷線只記一次）；只在 framework 執行緒讀寫。
+        private bool _splatoonOfflineNoted;
+
         private readonly TrapLabelState _trapLabels = new();
 
         private readonly SteppedTrapState _steppedTraps = new();
@@ -161,6 +164,35 @@ namespace Pal.Client.Floors
             _logger.LogInformation(
                 "PalacePal:Splatoon 重新連線（連線代數 {Previous} -> {Version}），放下 {Count} 個舊標記元素，下一次在深層迷宮時重畫。",
                 previous, version, forgotten);
+
+            // 出口與銅寶箱元素不跟圖層重建走，新的一代 Splatoon 裡沒有它們，要在這裡補送。
+            try
+            {
+                _renderAdapter.UpdateExitElement();
+                ExternalUtils.UpdateBronzeTreasureCoffers(_clientState.TerritoryType);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "PalacePal:Splatoon 重新連線後補送出口／銅寶箱標記失敗。");
+            }
+        }
+
+        /// <returns>Splatoon 目前在線（可以建立／送出元素）。</returns>
+        private bool NoteSplatoonConnection()
+        {
+            bool connected = Splatoon.IsConnected();
+            if (connected)
+            {
+                _splatoonOfflineNoted = false;
+            }
+            else if (!_splatoonOfflineNoted)
+            {
+                _splatoonOfflineNoted = true;
+                _logger.LogInformation(
+                    "PalacePal:Splatoon 未連線，深層迷宮標記暫停繪製；點位記錄、確認與 IPC 照常，重新連線後自動重畫。");
+            }
+
+            return connected;
         }
 
         private void OnUpdate(object framework)
@@ -202,7 +234,7 @@ namespace Pal.Client.Floors
                     _lastHideHoardCoffers = null;
                     _pomanderRedrawCount = 0;
                     _pomanderRedrawCapLogged = false;
-                    if (_trapLabels.Leave())
+                    if (_trapLabels.Leave() && Splatoon.IsConnected())
                         _renderAdapter.UpdateTrapLabels(false);
                     ResetSteppedTraps(floorChange: false);
                     _debugState.Reset();
@@ -219,7 +251,11 @@ namespace Pal.Client.Floors
                 // 魔陶器狀態每幀從遊戲結構重讀 —— 用藥當下就生效,不必等任何重繪事件。
                 // 放在 IsReady 檢查之前,樓層變化才不會在載入畫面期間被漏掉。
                 _pomanderSensor.Update();
-                UpdateTrapLabels();
+
+                // 🔴 只閘「畫圖」：點位合併、我方確認、可見快照與 IPC 不看 Splatoon 在不在線。
+                bool canDraw = NoteSplatoonConnection();
+                if (canDraw)
+                    UpdateTrapLabels();
                 ResetSteppedTraps(floorChange: true);
 
                 if (!_floorService.IsReady(_territoryState.LastTerritory))
@@ -265,9 +301,10 @@ namespace Pal.Client.Floors
 
                 bool confirmedAdded = RecordConfirmations();
                 bool steppedChanged = SyncSteppedTraps();
-                HandlePersistentLocations(territoryType, visiblePersistentMarkers, recreateLayout || confirmedAdded || steppedChanged);
+                HandlePersistentLocations(territoryType, visiblePersistentMarkers,
+                    recreateLayout || confirmedAdded || steppedChanged, canDraw);
 
-                if (_floorService.MergeEphemeralLocations(visibleEphemeralMarkers, recreateLayout))
+                if (_floorService.MergeEphemeralLocations(visibleEphemeralMarkers, recreateLayout) && canDraw)
                     RecreateEphemeralLayout();
             }
             catch (Exception e)
@@ -415,13 +452,19 @@ namespace Pal.Client.Floors
 
         private void HandlePersistentLocations(ETerritoryType territoryType,
             IReadOnlyList<VisibleLocation> visiblePersistentMarkers,
-            bool recreateLayout)
+            bool recreateLayout,
+            bool canDraw)
         {
             bool recreatePersistentLocations = _floorService.MergePersistentLocations(
                 territoryType,
                 visiblePersistentMarkers,
                 recreateLayout,
                 out _);
+
+            // 不在線時略過的重建不必記著：重連會讓連線代數加一，CheckSplatoonGeneration 整層重畫。
+            if (!canDraw)
+                return;
+
             recreatePersistentLocations |= CheckLocationsForPomanders(visiblePersistentMarkers);
 
             // 刻意不上傳、也不回報「看過」：Palantir 只拿來下載。

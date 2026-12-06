@@ -17,8 +17,13 @@ namespace Pal.Client
         const string BronzeTreasureNamespace = "PalacePal.BronzeTreasure";
 
 
+        /// <summary>只在框架執行緒呼叫。Splatoon 不在線時直接返回，重連後由 FrameworkService 的換代路徑補送。</summary>
         internal static void UpdateBronzeTreasureCoffers(uint terr)
         {
+            // 不在線時 Splatoon.DecodeElement 會擲 NRE（Splatoon.Instance 為 null）。
+            if (!Splatoon.IsConnected())
+                return;
+
             Splatoon.RemoveDynamicElements(BronzeTreasureNamespace);
             if (Enum.GetValues<ETerritoryType>().Contains((ETerritoryType)terr) && P.Config.BronzeShow)
             {

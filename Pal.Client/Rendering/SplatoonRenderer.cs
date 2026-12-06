@@ -325,8 +325,13 @@ namespace Pal.Client.Rendering
             return names.ToArray();
         }
 
+        /// <summary>只在框架執行緒呼叫。Splatoon 不在線時直接返回，重連後由 FrameworkService 的換代路徑補送。</summary>
         public void UpdateExitElement()
         {
+            // 不在線時 ECommons 的 new Element 會擲 NRE（Splatoon.Instance 為 null）。
+            if (!Splatoon.IsConnected())
+                return;
+
             const string Name = "PalacePal.ExitElement";
             Splatoon.RemoveDynamicElements(Name);
             if (Plugin.P.Config.DisplayReturn &&
