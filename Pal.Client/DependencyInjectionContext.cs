@@ -109,7 +109,8 @@ namespace Pal.Client
 
             // plugin-specific
             _serviceCollection.AddScoped<DependencyContextInitializer>();
-            _serviceCollection.AddScoped<DebugState>();
+            // 單例：RenderAdapter 另開子範圍解析 SplatoonRenderer，scoped 會讓圖層錯誤寫進偵錯頁看不到的那一份。
+            _serviceCollection.AddSingleton<DebugState>();
             _serviceCollection.AddScoped<GameHooks>();
             _serviceCollection.AddScoped<RemoteApi>();
             _serviceCollection.AddScoped<ConfigurationManager>();
