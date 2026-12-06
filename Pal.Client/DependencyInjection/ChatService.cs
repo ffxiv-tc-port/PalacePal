@@ -70,26 +70,30 @@ namespace Pal.Client.DependencyInjection
                 if (_territoryState.PomanderOfIntuition == PomanderState.FoundOnCurrentFloor)
                     SetIntuition(PomanderState.Inactive);
             }
-            else if (text.EndsWith(_localizedChatMessages.MapRevealed))
+            else if (EndsWithNonEmpty(text, _localizedChatMessages.MapRevealed))
             {
                 SetSight(PomanderState.Active);
             }
-            else if (text.EndsWith(_localizedChatMessages.AllTrapsRemoved))
+            else if (EndsWithNonEmpty(text, _localizedChatMessages.AllTrapsRemoved))
             {
                 SetSight(PomanderState.PomanderOfSafetyUsed);
             }
-            else if (text.EndsWith(_localizedChatMessages.HoardNotOnCurrentFloor) ||
-                     text.EndsWith(_localizedChatMessages.HoardOnCurrentFloor))
+            else if (EndsWithNonEmpty(text, _localizedChatMessages.HoardNotOnCurrentFloor) ||
+                     EndsWithNonEmpty(text, _localizedChatMessages.HoardOnCurrentFloor))
             {
                 // There is no functional difference between these - if you don't open the marked coffer,
                 // going to higher floors will keep the pomander active.
                 SetIntuition(PomanderState.Active);
             }
-            else if (text.EndsWith(_localizedChatMessages.HoardCofferOpened))
+            else if (EndsWithNonEmpty(text, _localizedChatMessages.HoardCofferOpened))
             {
                 SetIntuition(PomanderState.FoundOnCurrentFloor);
             }
         }
+
+        // 空字串的 EndsWith 恆真：改版後某列變成歸零佔位列時，那一條比對停用，不可以吃下每一則系統訊息。
+        private static bool EndsWithNonEmpty(string text, string suffix)
+            => suffix.Length > 0 && text.EndsWith(suffix);
 
         /// <summary>
         /// 只在狀態真的改變時寫一行 Information(要使用者回報的診斷);
@@ -117,7 +121,7 @@ namespace Pal.Client.DependencyInjection
 
         private LocalizedChatMessages LoadLanguageStrings()
         {
-            return new LocalizedChatMessages
+            var messages = new LocalizedChatMessages
             {
                 MapRevealed = GetLocalizedString(7256),
                 AllTrapsRemoved = GetLocalizedString(7255),
@@ -127,6 +131,19 @@ namespace Pal.Client.DependencyInjection
                 FloorChanged =
                     new Regex(GetFloorChangedRegex()),
             };
+
+            foreach (var (id, value) in new (uint, string)[]
+                     {
+                         (7256, messages.MapRevealed), (7255, messages.AllTrapsRemoved),
+                         (7272, messages.HoardOnCurrentFloor), (7273, messages.HoardNotOnCurrentFloor),
+                         (7274, messages.HoardCofferOpened),
+                     })
+            {
+                if (value.Length == 0)
+                    _logger.LogInformation("PalacePal:LogMessage {Id} 是空字串（改版後的佔位列？），停用那一條魔陶器系統訊息比對。", id);
+            }
+
+            return messages;
         }
 
         private string GetFloorChangedRegex()
@@ -157,7 +174,7 @@ namespace Pal.Client.DependencyInjection
 
         private string GetLocalizedString(uint id)
         {
-            return _dataManager.GetExcelSheet<LogMessage>().GetRow(id).Text.ToString() ?? "Unknown";
+            return _dataManager.GetExcelSheet<LogMessage>().GetRowOrDefault(id)?.Text.ToString() ?? string.Empty;
         }
 
         private string GetLocalizedExtractedString(uint id)
