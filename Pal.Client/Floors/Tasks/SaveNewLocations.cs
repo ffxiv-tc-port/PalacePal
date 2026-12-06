@@ -72,6 +72,7 @@ namespace Pal.Client.Floors.Tasks
                 Z = location.Position.Z,
                 Seen = location.Seen,
                 Source = location.Source,
+                CommunityConfirmations = location.CommunityConfirmations,
                 SinceVersion = typeof(Plugin).Assembly.GetName().Version!.ToString(),
             };
         }

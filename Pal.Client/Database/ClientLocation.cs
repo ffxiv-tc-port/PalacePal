@@ -41,6 +41,12 @@ namespace Pal.Client.Database
         /// </summary>
         public string SinceVersion { get; set; } = "0.0";
 
+        /// <summary>
+        /// 上次從 Palantir 下載到的回報次數；-1＝不知道（從沒下載到，或是本機看到／匯入的點）。
+        /// 存進資料庫，伺服器連不上時沿用上次的次數，回報次數門檻照樣生效。
+        /// </summary>
+        public int CommunityConfirmations { get; set; } = -1;
+
         public enum EType
         {
             Trap = 1,

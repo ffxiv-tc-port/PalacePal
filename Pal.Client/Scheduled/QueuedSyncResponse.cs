@@ -69,6 +69,7 @@ namespace Pal.Client.Scheduled
                             case SyncType.Download:
                             case SyncType.Upload:
                                 List<PersistentLocation> newLocations = new();
+                                List<(int LocalId, int Confirmations)>? changedConfirmations = null;
                                 ReadOnlySpan<PersistentLocation> existingLocations = memoryTerritory.Locations.Snapshot();
                                 foreach (var remoteMarker in remoteMarkers)
                                 {
@@ -83,8 +84,15 @@ namespace Pal.Client.Scheduled
                                     {
                                         localLocation.NetworkId = remoteMarker.NetworkId;
                                         // 同一格可能對到多筆下載點；Palantir 的次數只增不減，取大的。
-                                        localLocation.CommunityConfirmations = Math.Max(
+                                        int confirmations = Math.Max(
                                             localLocation.CommunityConfirmations, remoteMarker.CommunityConfirmations);
+                                        if (confirmations != localLocation.CommunityConfirmations)
+                                        {
+                                            localLocation.CommunityConfirmations = confirmations;
+                                            if (localLocation.LocalId is { } localId)
+                                                (changedConfirmations ??= new()).Add((localId, confirmations));
+                                        }
+
                                         continue;
                                     }
 
@@ -97,6 +105,9 @@ namespace Pal.Client.Scheduled
 
                                 if (newLocations.Count > 0)
                                     new SaveNewLocations(_serviceScopeFactory, memoryTerritory, newLocations).Start();
+
+                                if (changedConfirmations != null)
+                                    new SaveCommunityConfirmations(_serviceScopeFactory, memoryTerritory, changedConfirmations).Start();
 
                                 break;
 

@@ -37,8 +37,8 @@ namespace Pal.Client.Floors
         public bool CoveredByConfirmed { get; set; }
 
         /// <summary>
-        /// Palantir 回報的確認次數；-1＝不知道（這次執行還沒下載到這一點）。只存在記憶體，每次進區下載時更新。
-        /// framework 執行緒寫、IPC 執行緒讀（int 讀寫不會撕裂）。
+        /// Palantir 回報的確認次數；-1＝不知道（從沒下載到這一點）。存進資料庫，載入時讀回、下載時更新，
+        /// 伺服器連不上時沿用上次的次數。framework 執行緒寫、IPC 執行緒讀（int 讀寫不會撕裂）。
         /// </summary>
         public int CommunityConfirmations { get; set; } = -1;
 

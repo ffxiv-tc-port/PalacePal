@@ -93,6 +93,7 @@ namespace Pal.Client.Floors.Tasks
                 Position = new Vector3(location.X, location.Y, location.Z),
                 Seen = location.Seen,
                 Source = location.Source,
+                CommunityConfirmations = location.CommunityConfirmations,
                 RemoteSeenOn = location.RemoteEncounters.Select(o => o.AccountId).ToList(),
             };
         }
