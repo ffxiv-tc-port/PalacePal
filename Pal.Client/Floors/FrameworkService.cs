@@ -45,6 +45,9 @@ namespace Pal.Client.Floors
         private int _pomanderRedrawCount;
         private bool _pomanderRedrawCapLogged;
 
+        // 區域就緒的第一幀要整層重建（換區或重新載入時區域還沒好，當幀的重建要求會被丟掉）。只在 framework 執行緒讀寫。
+        private bool _recreateWhenReady;
+
         // 上次看到的 SplatoonAPI 連線代數（每次連上 Splatoon 加一）；建構時取初值，之後只在 framework 執行緒讀寫。
         private int _splatoonVersion = Splatoon.Version;
 
@@ -230,6 +233,7 @@ namespace Pal.Client.Floors
                     PluginLog.Verbose(
                         $"PalacePal: territory -> {(ETerritoryType)_territoryState.LastTerritory}, pomander state reset");
                     recreateLayout = true;
+                    _recreateWhenReady = true;
                     _lastHideTraps = null;
                     _lastHideHoardCoffers = null;
                     _pomanderRedrawCount = 0;
@@ -258,13 +262,23 @@ namespace Pal.Client.Floors
                     UpdateTrapLabels();
                 ResetSteppedTraps(floorChange: true);
 
+                // 匯入、復原匯入、切換模式會把區域重設成 NotLoaded。🔴 只觸發載入，不可改 LastTerritory 走換區區塊：
+                // 那會把魔陶器狀態與踩過的陷阱歸零。
+                if (_floorService.EnsureLoading(_territoryState.LastTerritory))
+                {
+                    _recreateWhenReady = true;
+                    _logger.LogInformation("PalacePal:{Territory} 的點位被重設（匯入／復原匯入／切換模式），重新載入。",
+                        (ETerritoryType)_territoryState.LastTerritory);
+                }
+
                 if (!_floorService.IsReady(_territoryState.LastTerritory))
                     return;
 
-                if (_renderAdapter.RequireRedraw)
+                if (_renderAdapter.RequireRedraw || _recreateWhenReady)
                 {
                     recreateLayout = true;
                     _renderAdapter.RequireRedraw = false;
+                    _recreateWhenReady = false;
                 }
 
                 // 魔陶器旗標翻轉時要重算顏色。咒印解除把陷阱清掉不會產生任何「位置變動」,

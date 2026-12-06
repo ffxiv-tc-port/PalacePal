@@ -49,6 +49,10 @@ namespace Pal.Client.Floors.Tasks
                         _cleanup.Purge(dbContext, _territory.TerritoryType, out var purged);
                         purgeLog = purged;
 
+                        // 先存檔：同一個 DbContext 的追蹤查詢會把「已標刪除、未存檔」的實體原樣交回來。
+                        if (purged.Count > 0)
+                            dbContext.SaveChanges();
+
                         // load good locations
                         List<ClientLocation> locations = dbContext.Locations
                             .Where(o => o.TerritoryType == (ushort)_territory.TerritoryType)

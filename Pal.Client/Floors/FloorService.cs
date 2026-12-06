@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Pal.Client.Configuration;
 using Pal.Client.Database;
@@ -24,6 +25,9 @@ namespace Pal.Client.Floors
         // 只在 framework 執行緒讀寫。
         private (Guid AccountId, string PartialId)? _partialAccountId;
 
+        // 記憶體裡的點位是依這個模式清理後載入的（離線會清掉沒看過的下載點）。只在 framework 執行緒讀寫。
+        private EMode _loadedMode;
+
         /// <summary>
         /// 上一幀真的看得到的實體。framework 執行緒寫、IPC 執行緒讀。
         /// <para>
@@ -45,6 +49,7 @@ namespace Pal.Client.Floors
             _cleanup = cleanup;
             _serviceScopeFactory = serviceScopeFactory;
             _territories = Enum.GetValues<ETerritoryType>().ToDictionary(o => o, o => new MemoryTerritory(o));
+            _loadedMode = configuration.Mode;
         }
 
         public IReadOnlyCollection<EphemeralLocation> EphemeralLocations => _ephemeralLocations;
@@ -94,6 +99,53 @@ namespace Pal.Client.Floors
                 territory.ReadyState = MemoryTerritory.EReadyState.Loading;
                 new LoadTerritory(_serviceScopeFactory, _cleanup, territory).Start();
             }
+        }
+
+        /// <summary>
+        /// 區域被重設成 NotLoaded（匯入、復原匯入、切換模式之後）時重新開始載入；回 true＝這一次開始了載入。
+        /// 只在 framework 執行緒呼叫。鎖被背景載入或匯入拿著時不等、回 false，下一幀再試。
+        /// </summary>
+        public bool EnsureLoading(uint territoryType)
+        {
+            if (!_territories.TryGetValue((ETerritoryType)territoryType, out MemoryTerritory? territory) ||
+                territory.ReadyState != MemoryTerritory.EReadyState.NotLoaded)
+                return false;
+
+            if (!Monitor.TryEnter(territory.LockObj))
+                return false;
+
+            try
+            {
+                if (territory.ReadyState != MemoryTerritory.EReadyState.NotLoaded)
+                    return false;
+
+                territory.ReadyState = MemoryTerritory.EReadyState.Loading;
+            }
+            finally
+            {
+                Monitor.Exit(territory.LockObj);
+            }
+
+            new LoadTerritory(_serviceScopeFactory, _cleanup, territory).Start();
+            return true;
+        }
+
+        /// <summary>
+        /// 線上／離線模式和記憶體裡點位載入時的不同：全部區域重設，之後由 <see cref="EnsureLoading"/> 依新模式重新載入。
+        /// 回 true＝有重設。匯入進行中只記下新模式：匯入結束的 <see cref="ResetAll"/> 本來就會重載。
+        /// </summary>
+        public bool ResetIfModeChanged()
+        {
+            EMode mode = _configuration.Mode;
+            if (mode == _loadedMode)
+                return false;
+
+            _loadedMode = mode;
+            if (IsImportRunning)
+                return false;
+
+            ResetAll();
+            return true;
         }
 
         public MemoryTerritory? GetTerritoryIfReady(uint territoryType)
