@@ -162,9 +162,10 @@ namespace Pal.Client.Windows
 
                 if (ImGui.BeginChild($"###PPLeft", regionSize with { Y = topLeftSideHeight }, false, ImGuiWindowFlags.NoDecoration))
                 {
-                    var imagePath = "https://s3.puni.sh/media/plugin/32/icon-vrl2a8dqi3h.png";
+                    // 讀出貨包內的圖，執行期不連第三方站。
+                    var imagePath = Plugin.IconPath;
 
-                    if (ThreadLoadImageHandler.TryGetTextureWrap(imagePath, out var logo))
+                    if (imagePath != null && ThreadLoadImageHandler.TryGetTextureWrap(imagePath, out var logo))
                     {
                         ImGuiEx.LineCentered("###Logo", () => { ImGui.Image(logo.Handle, new(125f.Scale(), 125f.Scale())); });
                     }

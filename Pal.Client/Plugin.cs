@@ -67,7 +67,8 @@ namespace Pal.Client
         {
             P = this;
             ECommonsMain.Init(pluginInterface, this, Module.SplatoonAPI, Module.DalamudReflector);
-            PunishLibMain.Init(pluginInterface, Name, new AboutPlugin() { IconPath = LocalIconPath(pluginInterface) });
+            IconPath = LocalIconPath(pluginInterface);
+            PunishLibMain.Init(pluginInterface, Name, new AboutPlugin() { IconPath = IconPath });
             new TickScheduler(delegate
             {
                 Config = EzConfig.Init<AdditionalConfiguration>(); // TODO temp solution, move it to main config later (maybe)
@@ -97,6 +98,9 @@ namespace Pal.Client
         /// 出貨包裡與外掛庫圖示相同的 images/about-icon.png；不存在時回 null（關於分頁沿用 manifest 的 IconUrl）。
         /// 不用 images/icon.png 這個檔名：DalamudPackager 打包時會把它從 latest.zip 剔除。
         /// </summary>
+        /// <summary>出貨包內的插件圖示（關於分頁與設定視窗共用）；null＝檔案不在，畫空白，不退回網址。</summary>
+        internal static string? IconPath { get; private set; }
+
         private static string? LocalIconPath(IDalamudPluginInterface pluginInterface)
         {
             var dir = pluginInterface.AssemblyLocation.DirectoryName;
