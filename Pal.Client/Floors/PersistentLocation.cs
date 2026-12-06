@@ -17,19 +17,9 @@ namespace Pal.Client.Floors
         /// </summary>
         public Guid? NetworkId { get; set; }
 
-        /// <summary>
-        /// For markers that the server you're connected to doesn't know: Whether this was requested to be uploaded, to avoid duplicate requests.
-        /// </summary>
-        public bool UploadRequested { get; set; }
-
         /// <see cref="ClientLocation.RemoteEncounters"/>
         ///
         public List<string> RemoteSeenOn { get; set; } = new();
-
-        /// <summary>
-        /// Whether this marker was requested to be seen, to avoid duplicate requests.
-        /// </summary>
-        public bool RemoteSeenRequested { get; set; }
 
         public ClientLocation.ESource Source { get; init; }
 

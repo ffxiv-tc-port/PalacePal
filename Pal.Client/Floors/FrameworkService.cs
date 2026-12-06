@@ -472,8 +472,7 @@ namespace Pal.Client.Floors
             bool recreatePersistentLocations = _floorService.MergePersistentLocations(
                 territoryType,
                 visiblePersistentMarkers,
-                recreateLayout,
-                out _);
+                recreateLayout);
 
             // 不在線時略過的重建不必記著：重連會讓連線代數加一，CheckSplatoonGeneration 整層重畫。
             if (!canDraw)

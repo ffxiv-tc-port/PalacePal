@@ -1,14 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Pal.Client.Configuration;
 using Pal.Client.DependencyInjection;
-using Pal.Client.Extensions;
 using Pal.Client.Floors;
 using Pal.Client.Floors.Tasks;
-using Pal.Client.Net;
 using Pal.Common;
 
 namespace Pal.Client.Scheduled
@@ -62,81 +59,46 @@ namespace Pal.Client.Scheduled
                 try
                 {
                     var remoteMarkers = queued.Locations;
-                    if (_configuration.Mode == EMode.Online && queued.Success && remoteMarkers.Count > 0)
+                    // 刻意只處理下載：Palantir 只拿來下載，不上傳、不回報看過。
+                    if (_configuration.Mode == EMode.Online && queued.Success && remoteMarkers.Count > 0 &&
+                        queued.Type == SyncType.Download)
                     {
-                        switch (queued.Type)
+                        List<PersistentLocation> newLocations = new();
+                        List<(int LocalId, int Confirmations)>? changedConfirmations = null;
+                        ReadOnlySpan<PersistentLocation> existingLocations = memoryTerritory.Locations.Snapshot();
+                        foreach (var remoteMarker in remoteMarkers)
                         {
-                            case SyncType.Download:
-                            case SyncType.Upload:
-                                List<PersistentLocation> newLocations = new();
-                                List<(int LocalId, int Confirmations)>? changedConfirmations = null;
-                                ReadOnlySpan<PersistentLocation> existingLocations = memoryTerritory.Locations.Snapshot();
-                                foreach (var remoteMarker in remoteMarkers)
+                            PersistentLocation? localLocation =
+                                FindFirst(existingLocations, newLocations, remoteMarker, out int matches);
+                            if (matches > 1)
+                                _floorService.NoteDuplicate(memoryTerritory.TerritoryType, remoteMarker.Type,
+                                    remoteMarker.Position, matches);
+
+                            if (localLocation != null)
+                            {
+                                localLocation.NetworkId = remoteMarker.NetworkId;
+                                // 同一格可能對到多筆下載點；Palantir 的次數只增不減，取大的。
+                                int confirmations = Math.Max(
+                                    localLocation.CommunityConfirmations, remoteMarker.CommunityConfirmations);
+                                if (confirmations != localLocation.CommunityConfirmations)
                                 {
-                                    // Both uploads and downloads return the network id to be set, but only the downloaded marker is new as in to-be-saved.
-                                    PersistentLocation? localLocation =
-                                        FindFirst(existingLocations, newLocations, remoteMarker, out int matches);
-                                    if (matches > 1)
-                                        _floorService.NoteDuplicate(memoryTerritory.TerritoryType, remoteMarker.Type,
-                                            remoteMarker.Position, matches);
-
-                                    if (localLocation != null)
-                                    {
-                                        localLocation.NetworkId = remoteMarker.NetworkId;
-                                        // 同一格可能對到多筆下載點；Palantir 的次數只增不減，取大的。
-                                        int confirmations = Math.Max(
-                                            localLocation.CommunityConfirmations, remoteMarker.CommunityConfirmations);
-                                        if (confirmations != localLocation.CommunityConfirmations)
-                                        {
-                                            localLocation.CommunityConfirmations = confirmations;
-                                            if (localLocation.LocalId is { } localId)
-                                                (changedConfirmations ??= new()).Add((localId, confirmations));
-                                        }
-
-                                        continue;
-                                    }
-
-                                    if (queued.Type == SyncType.Download)
-                                    {
-                                        memoryTerritory.Locations.Add(remoteMarker);
-                                        newLocations.Add(remoteMarker);
-                                    }
+                                    localLocation.CommunityConfirmations = confirmations;
+                                    if (localLocation.LocalId is { } localId)
+                                        (changedConfirmations ??= new()).Add((localId, confirmations));
                                 }
 
-                                if (newLocations.Count > 0)
-                                    new SaveNewLocations(_serviceScopeFactory, memoryTerritory, newLocations).Start();
+                                continue;
+                            }
 
-                                if (changedConfirmations != null)
-                                    new SaveCommunityConfirmations(_serviceScopeFactory, memoryTerritory, changedConfirmations).Start();
-
-                                break;
-
-                            case SyncType.MarkSeen:
-                                var partialAccountId =
-                                    _configuration.FindAccount(RemoteApi.RemoteUrl)?.AccountId.ToPartialId();
-                                if (partialAccountId == null)
-                                    break;
-
-                                List<PersistentLocation> locationsToUpdate = new();
-                                foreach (var remoteMarker in remoteMarkers)
-                                {
-                                    PersistentLocation? localLocation =
-                                        memoryTerritory.Locations.SingleOrDefault(x => x == remoteMarker);
-                                    if (localLocation != null)
-                                    {
-                                        localLocation.RemoteSeenOn.Add(partialAccountId);
-                                        locationsToUpdate.Add(localLocation);
-                                    }
-                                }
-
-                                if (locationsToUpdate.Count > 0)
-                                {
-                                    new MarkRemoteSeen(_serviceScopeFactory, memoryTerritory, locationsToUpdate,
-                                        partialAccountId).Start();
-                                }
-
-                                break;
+                            memoryTerritory.Locations.Add(remoteMarker);
+                            newLocations.Add(remoteMarker);
                         }
+
+                        if (newLocations.Count > 0)
+                            new SaveNewLocations(_serviceScopeFactory, memoryTerritory, newLocations).Start();
+
+                        if (changedConfirmations != null)
+                            new SaveCommunityConfirmations(_serviceScopeFactory, memoryTerritory, changedConfirmations).Start();
                     }
 
                     // don't modify state for outdated floors

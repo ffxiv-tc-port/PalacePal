@@ -7,9 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Pal.Client.Configuration;
 using Pal.Client.Database;
-using Pal.Client.Extensions;
 using Pal.Client.Floors.Tasks;
-using Pal.Client.Net;
 using Pal.Common;
 
 namespace Pal.Client.Floors
@@ -23,9 +21,6 @@ namespace Pal.Client.Floors
         private readonly IReadOnlyDictionary<ETerritoryType, MemoryTerritory> _territories;
 
         private LocationBag<EphemeralLocation> _ephemeralLocations = new();
-
-        // 只在 framework 執行緒讀寫。
-        private (Guid AccountId, string PartialId)? _partialAccountId;
 
         // 記憶體裡的點位是依這個模式清理後載入的（離線會清掉沒看過的下載點）。只在 framework 執行緒讀寫。
         private EMode _loadedMode;
@@ -178,20 +173,14 @@ namespace Pal.Client.Floors
         public bool MergePersistentLocations(
             ETerritoryType territoryType,
             IReadOnlyList<VisibleLocation> visibleLocations,
-            bool recreateLayout,
-            out List<PersistentLocation>? locationsToSync)
+            bool recreateLayout)
         {
             MemoryTerritory? territory = GetTerritoryIfReady(territoryType);
-            locationsToSync = null;
             if (territory == null)
                 return false;
 
             // 這一幀開始時的內容；迴圈裡新加進去的另外比對 newLocations（同一格兩個來源同幀回報只加一筆）。
             ReadOnlySpan<PersistentLocation> persistentLocations = territory.Locations.Snapshot();
-
-            // 帳號只有在「對上的已知點位有網路 id、還沒要求過同步」時才用得到，那時才去讀（一幀最多一次）。
-            string? partialAccountId = null;
-            bool partialAccountIdResolved = false;
 
             List<PersistentLocation>? markAsSeen = null;
             List<PersistentLocation>? newLocations = null;
@@ -208,23 +197,6 @@ namespace Pal.Client.Floors
                     {
                         existingLocation.Seen = true;
                         (markAsSeen ??= new()).Add(existingLocation);
-                    }
-
-                    // This requires you to have seen a trap/hoard marker once per floor to synchronize this for older local states,
-                    // markers discovered afterwards are automatically marked seen.
-                    if (existingLocation is { LocalId: { }, NetworkId: { }, RemoteSeenRequested: false })
-                    {
-                        if (!partialAccountIdResolved)
-                        {
-                            partialAccountId = ResolvePartialAccountId();
-                            partialAccountIdResolved = true;
-                        }
-
-                        if (partialAccountId != null && !existingLocation.RemoteSeenOn.Contains(partialAccountId))
-                        {
-                            existingLocation.RemoteSeenRequested = true;
-                            (locationsToSync ??= new()).Add(existingLocation);
-                        }
                     }
 
                     continue;
@@ -293,18 +265,6 @@ namespace Pal.Client.Floors
             _logger.LogInformation(
                 "PalacePal:{Territory} 同一格有 {Count} 筆{Type}點位（{X:F1},{Y:F1},{Z:F1}），取第一筆。",
                 territoryType, count, type, position.X, position.Y, position.Z);
-        }
-
-        private string? ResolvePartialAccountId()
-        {
-            Guid? accountId = _configuration.FindAccount(RemoteApi.RemoteUrl)?.AccountId;
-            if (accountId == null)
-                return null;
-
-            if (_partialAccountId is not { } cached || cached.AccountId != accountId.Value)
-                _partialAccountId = cached = (accountId.Value, accountId.Value.ToPartialId());
-
-            return cached.PartialId;
         }
 
         /// <returns>Whether the locations have changed</returns>
