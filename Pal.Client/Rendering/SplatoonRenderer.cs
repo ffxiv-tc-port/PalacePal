@@ -49,9 +49,10 @@ namespace Pal.Client.Rendering
             Splatoon.SetOnConnect(SplatoonOnConnect);
         }
 
+        // 只設旗標：第一次是在 DI 初始化的執行緒池上被呼叫，不可在這裡碰 Splatoon 沒有鎖的元素清單。
+        // 出口／銅寶箱由 FrameworkService 在框架執行緒偵測到連線換代時補送（初次載入由換區區塊送）。
         void SplatoonOnConnect()
         {
-            UpdateExitElement();
             TrapLabelsNeedRefresh = true;
             //Splatoon.AddDynamicElement("test", Splatoon.DecodeElement("{\"Name\":\"\",\"type\":2,\"refX\":92.5,\"refY\":80.0,\"refZ\":9.5366886E-07,\"offX\":92.5,\"offY\":120.0,\"radius\":2.5}"), 0);
         }
