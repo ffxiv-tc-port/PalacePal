@@ -625,7 +625,19 @@ namespace Pal.Client.Windows
 
         private void DoImport(string sourcePath)
         {
-            _frameworkService.EarlyEventQueue.Enqueue(new QueuedImport(sourcePath));
+            // 開檔與解析可能擲（不是匯出檔、讀不到）：不在 Draw 裡做，擲了設定視窗會整個換成錯誤畫面。
+            Task.Run(() =>
+            {
+                try
+                {
+                    _frameworkService.EarlyEventQueue.Enqueue(new QueuedImport(sourcePath));
+                }
+                catch (Exception e)
+                {
+                    _logger.LogWarning(e, "Import: could not read the selected file");
+                    _chat.Error(Localization.Error_ImportFailed_InvalidFile);
+                }
+            });
         }
 
         private void UndoImport(Guid importId)
