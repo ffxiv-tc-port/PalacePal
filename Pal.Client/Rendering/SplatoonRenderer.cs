@@ -58,11 +58,32 @@ namespace Pal.Client.Rendering
 
         private bool IsDisposed { get; set; }
 
+        // 每層的世代號：ResetLayer 加一，排程的加入只在世代沒變時才送。
+        // 連續兩幀重建時，前一幀排的加入會在後一幀的 ResetLayer 之後才執行；不擋就會同名圖層疊兩份。
+        // 只在框架執行緒讀寫。
+        private readonly int[] _layerGeneration = new int[Enum.GetValues<ELayer>().Length];
+
+        private bool IsStale(ELayer layer, int generation)
+        {
+            int current = _layerGeneration[(int)layer];
+            if (current == generation)
+                return false;
+
+            _logger.LogDebug("PalacePal:丟棄過期的圖層加入 {Layer}（排程時世代 {Scheduled}、目前 {Current}）",
+                layer, generation, current);
+            return true;
+        }
+
         public void SetLayer(ELayer layer, IReadOnlyList<SplatoonElement> elements)
         {
+            int generation = _layerGeneration[(int)layer];
+
             // we need to delay this, as the current framework update could be before splatoon's, in which case it would immediately delete the layout
             _ = new TickScheduler(delegate
             {
+                if (IsStale(layer, generation))
+                    return;
+
                 try
                 {
                     Splatoon.AddDynamicElements(ToLayerName(layer),
@@ -84,11 +105,16 @@ namespace Pal.Client.Rendering
         /// </summary>
         public void SetLayers((ELayer Layer, IReadOnlyList<SplatoonElement> Elements)[] layers)
         {
+            int[] generations = new int[layers.Length];
+            for (int i = 0; i < layers.Length; i++)
+                generations[i] = _layerGeneration[(int)layers[i].Layer];
+
             _ = new TickScheduler(delegate
             {
-                foreach (var (layer, elements) in layers)
+                for (int i = 0; i < layers.Length; i++)
                 {
-                    if (elements.Count == 0)
+                    var (layer, elements) = layers[i];
+                    if (elements.Count == 0 || IsStale(layer, generations[i]))
                         continue;
 
                     try
@@ -109,6 +135,7 @@ namespace Pal.Client.Rendering
 
         public void ResetLayer(ELayer layer)
         {
+            _layerGeneration[(int)layer]++;
             try
             {
                 RemoveLayerElements(ToLayerName(layer));
