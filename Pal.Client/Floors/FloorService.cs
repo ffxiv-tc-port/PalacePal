@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Pal.Client.Configuration;
 using Pal.Client.Database;
 using Pal.Client.Extensions;
@@ -15,6 +16,7 @@ namespace Pal.Client.Floors
 {
     internal sealed class FloorService
     {
+        private readonly ILogger<FloorService> _logger;
         private readonly IPalacePalConfiguration _configuration;
         private readonly Cleanup _cleanup;
         private readonly IServiceScopeFactory _serviceScopeFactory;
@@ -42,9 +44,13 @@ namespace Pal.Client.Floors
         /// </summary>
         private volatile VisibleLocationSnapshot? _visibleLocations;
 
-        public FloorService(IPalacePalConfiguration configuration, Cleanup cleanup,
+        // 已記過「同一格有重複點位」的格子（每格只記一次）。只在 framework 執行緒讀寫。
+        private readonly HashSet<(ETerritoryType, MemoryLocation.EType, int)> _duplicatesLogged = new();
+
+        public FloorService(ILogger<FloorService> logger, IPalacePalConfiguration configuration, Cleanup cleanup,
             IServiceScopeFactory serviceScopeFactory)
         {
+            _logger = logger;
             _configuration = configuration;
             _cleanup = cleanup;
             _serviceScopeFactory = serviceScopeFactory;
@@ -180,7 +186,7 @@ namespace Pal.Client.Floors
             if (territory == null)
                 return false;
 
-            // 這一幀開始時的內容；迴圈裡新加進去的點位不在裡面（同一幀不會拿來互相比對）。
+            // 這一幀開始時的內容；迴圈裡新加進去的另外比對 newLocations（同一格兩個來源同幀回報只加一筆）。
             ReadOnlySpan<PersistentLocation> persistentLocations = territory.Locations.Snapshot();
 
             // 帳號只有在「對上的已知點位有網路 id、還沒要求過同步」時才用得到，那時才去讀（一幀最多一次）。
@@ -192,7 +198,10 @@ namespace Pal.Client.Floors
             for (int i = 0; i < visibleLocations.Count; i++)
             {
                 VisibleLocation visibleLocation = visibleLocations[i];
-                PersistentLocation? existingLocation = FindSingle(persistentLocations, visibleLocation);
+                PersistentLocation? existingLocation = FindFirst(territoryType, persistentLocations, visibleLocation);
+                if (existingLocation == null && newLocations != null && FindFirst(newLocations, visibleLocation) != null)
+                    continue;
+
                 if (existingLocation != null)
                 {
                     if (existingLocation is { Seen: false, LocalId: { } })
@@ -243,30 +252,48 @@ namespace Pal.Client.Floors
         }
 
         /// <summary>
-        /// 與 <c>SingleOrDefault(x => 同種類同一格)</c> 同義：沒有回 null，超過一個擲例外。
+        /// 同種類同一格的第一筆，沒有回 null。資料庫裡已有重複（舊版匯入、同幀兩個來源）時取第一筆、每格記一次，
+        /// 不擲例外：擲了會在看得到那一格的每一幀中斷整個更新。
         /// </summary>
-        private static PersistentLocation? FindSingle(ReadOnlySpan<PersistentLocation> locations,
+        private PersistentLocation? FindFirst(ETerritoryType territoryType, ReadOnlySpan<PersistentLocation> locations,
             VisibleLocation target)
         {
             PersistentLocation? found = null;
+            int matches = 0;
             foreach (PersistentLocation location in locations)
             {
-                if (!target.Matches(location))
-                    continue;
-
-                if (found != null)
-                    return ThrowMoreThanOneMatch(locations.ToArray(), target);
-
-                found = location;
+                if (target.Matches(location) && ++matches == 1)
+                    found = location;
             }
+
+            if (matches > 1)
+                NoteDuplicate(territoryType, target.Type, target.Position, matches);
 
             return found;
         }
 
-        // 交給 LINQ 擲，例外的型別與訊息才會和原本一樣。
-        private static PersistentLocation? ThrowMoreThanOneMatch(PersistentLocation[] locations,
-            VisibleLocation target)
-            => locations.SingleOrDefault(x => target.Matches(x));
+        private static PersistentLocation? FindFirst(List<PersistentLocation> locations, VisibleLocation target)
+        {
+            foreach (PersistentLocation location in locations)
+            {
+                if (target.Matches(location))
+                    return location;
+            }
+
+            return null;
+        }
+
+        /// <summary>同一格有 <paramref name="count"/> 筆同種類點位：每格只記一次。只在 framework 執行緒呼叫。</summary>
+        public void NoteDuplicate(ETerritoryType territoryType, MemoryLocation.EType type, System.Numerics.Vector3 position,
+            int count)
+        {
+            if (!_duplicatesLogged.Add((territoryType, type, PalaceMath.GetHashCode(position))))
+                return;
+
+            _logger.LogInformation(
+                "PalacePal:{Territory} 同一格有 {Count} 筆{Type}點位（{X:F1},{Y:F1},{Z:F1}），取第一筆。",
+                territoryType, count, type, position.X, position.Y, position.Z);
+        }
 
         private string? ResolvePartialAccountId()
         {

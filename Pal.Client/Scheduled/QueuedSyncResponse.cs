@@ -74,7 +74,11 @@ namespace Pal.Client.Scheduled
                                 {
                                     // Both uploads and downloads return the network id to be set, but only the downloaded marker is new as in to-be-saved.
                                     PersistentLocation? localLocation =
-                                        FindSingle(existingLocations, newLocations, remoteMarker);
+                                        FindFirst(existingLocations, newLocations, remoteMarker, out int matches);
+                                    if (matches > 1)
+                                        _floorService.NoteDuplicate(memoryTerritory.TerritoryType, remoteMarker.Type,
+                                            remoteMarker.Position, matches);
+
                                     if (localLocation != null)
                                     {
                                         localLocation.NetworkId = remoteMarker.NetworkId;
@@ -146,15 +150,16 @@ namespace Pal.Client.Scheduled
             }
 
             /// <summary>
-            /// 與 <c>Locations.SingleOrDefault(x =&gt; x == remote)</c> 同義：這一輪開始時的點位加上這一輪剛加進去的
-            /// （<paramref name="added"/> 就是這一輪加進容器的全部）；超過一個相符時照樣由 LINQ 擲同一種例外。
+            /// 這一輪開始時的點位加上這一輪剛加進去的（<paramref name="added"/> 就是這一輪加進容器的全部）裡，
+            /// 同種類同一格的第一筆；<paramref name="matches"/>＝相符筆數。已有重複時取第一筆，不擲例外：
+            /// 擲在迴圈中途會讓前面加進記憶體的點不存檔、整次同步記成失敗。
             /// 不用每筆重新列舉容器：ConcurrentBag 每列舉一次就整包複製一份。
             /// </summary>
-            private static PersistentLocation? FindSingle(ReadOnlySpan<PersistentLocation> existing,
-                List<PersistentLocation> added, PersistentLocation remote)
+            private static PersistentLocation? FindFirst(ReadOnlySpan<PersistentLocation> existing,
+                List<PersistentLocation> added, PersistentLocation remote, out int matches)
             {
                 PersistentLocation? found = null;
-                int matches = 0;
+                matches = 0;
                 foreach (PersistentLocation location in existing)
                 {
                     if (location == remote && ++matches == 1)
@@ -167,16 +172,8 @@ namespace Pal.Client.Scheduled
                         found = location;
                 }
 
-                if (matches > 1)
-                    return ThrowMoreThanOneMatch(existing.ToArray(), added, remote);
-
                 return found;
             }
-
-            // 另開方法：閉包留在這裡，常走的路徑才不會每次呼叫都配置。
-            private static PersistentLocation? ThrowMoreThanOneMatch(PersistentLocation[] existing,
-                List<PersistentLocation> added, PersistentLocation remote)
-                => existing.Concat(added).SingleOrDefault(x => x == remote);
         }
     }
 

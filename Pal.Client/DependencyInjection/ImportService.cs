@@ -83,8 +83,13 @@ namespace Pal.Client.DependencyInjection
                         var existingLocation = existingLocations.FirstOrDefault(x => x == persistentLocation);
                         if (existingLocation != null)
                         {
+                            // 沒有 LocalId＝這份匯出檔稍早剛加的同一格，已經帶著這次的匯入紀錄。
+                            if (existingLocation.LocalId == null)
+                                continue;
+
                             var clientLoc = dbContext.Locations.FirstOrDefault(o => o.LocalId == existingLocation.LocalId);
-                            clientLoc?.ImportedBy.Add(importHistory);
+                            if (clientLoc != null && !clientLoc.ImportedBy.Contains(importHistory))
+                                clientLoc.ImportedBy.Add(importHistory);
 
                             continue;
                         }
@@ -102,6 +107,7 @@ namespace Pal.Client.DependencyInjection
                             SinceVersion = typeof(Plugin).Assembly.GetName().Version!.ToString(),
                         };
                         dbContext.Locations.Add(clientLocation);
+                        existingLocations.Add(persistentLocation);
 
                         if (exportLocation.Type == ExportObjectType.Trap)
                             traps++;
