@@ -345,7 +345,7 @@
     <value>除錯</value>
   </data>
   <data name="Config_Debug_NotInADeepDungeon" xml:space="preserve">
-    <value>你目前不在秘境探索中。</value>
+    <value>你目前不在深層迷宮中。</value>
   </data>
   <data name="Statistics" xml:space="preserve">
     <value>統計資料</value>
@@ -512,7 +512,7 @@
     <value>巡禮者的橫渡</value>
   </data>
   <data name="Debug_InDeepDungeon" xml:space="preserve">
-    <value>你目前在秘境探索中，區域類型 {0}。</value>
+    <value>你目前在深層迷宮中，區域類型 {0}。</value>
   </data>
   <data name="Debug_SyncState" xml:space="preserve">
     <value>同步狀態 = {0}</value>
