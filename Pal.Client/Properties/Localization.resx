@@ -675,4 +675,7 @@ No automatic retry until {1}; "Test Connection" retries immediately.</value>
   <data name="pnText overlay font scale Help" xml:space="preserve">
     <value>Size of every text label drawn in the world (traps, coffers, passages). Labels are drawn at {0} times this value.</value>
   </data>
+    <data name="ConfigTab_About">
+        <value>About</value>
+    </data>
 </root>

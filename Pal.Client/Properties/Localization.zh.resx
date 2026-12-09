@@ -201,7 +201,7 @@
     <value>無法連線到伺服器：{0}</value>
   </data>
   <data name="ConfigTab_DeepDungeons" xml:space="preserve">
-    <value>秘境探索</value>
+    <value>深層迷宮</value>
   </data>
   <data name="Config_Traps_Show" xml:space="preserve">
     <value>顯示陷阱</value>
@@ -672,7 +672,10 @@
     <value>所有疊字標籤（陷阱、寶箱、通道）的文字大小；實際顯示為此值的 {0} 倍。</value>
   </data>
   <data name="Command_pal_stats_Retired" xml:space="preserve">
-    <value>全體統計來自原作者已停用的舊伺服器，已無法取得；目前所在樓層的統計請看設定視窗的「Debug」分頁。</value>
+    <value>全體統計來自原作者已停用的舊伺服器，已無法取得；目前所在樓層的統計請看設定視窗的「除錯」分頁。</value>
     <comment>Reply to /pal stats: the global statistics server is retired.</comment>
   </data>
+    <data name="ConfigTab_About">
+        <value>關於</value>
+    </data>
 </root>

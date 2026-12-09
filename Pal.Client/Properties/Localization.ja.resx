@@ -321,4 +321,7 @@
         <value>インポートに失敗しました: 無効なファイルです。</value>
     </data>
   <!-- Other -->
+  <data name="ConfigTab_About">
+    <value>情報</value>
+  </data>
 </root>

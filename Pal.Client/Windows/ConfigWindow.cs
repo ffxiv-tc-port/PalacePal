@@ -68,6 +68,9 @@ namespace Pal.Client.Windows
         private CancellationTokenSource? _testConnectionCts;
         private CancellationTokenSource? _lastImportCts;
 
+        // 左側選單的「譯文###固定ID」在第一次畫時組好；切換語言時清掉重組。
+        private (OpenWindow Window, string Label)[]? _navItems;
+
         public ConfigWindow(
             ILogger<ConfigWindow> logger,
             WindowSystem windowSystem,
@@ -123,7 +126,24 @@ namespace Pal.Client.Windows
         {
             var version = typeof(Plugin).Assembly.GetName().Version!.ToString();
             WindowName = $"{Localization.Palace_Pal} v{version}{WindowId}";
+            _navItems = null;
         }
+
+        private static (OpenWindow Window, string Label)[] BuildNavItems()
+            => Enum.GetValues<OpenWindow>()
+                .Where(w => w != OpenWindow.None)
+                .Select(w => (w, $"{NavText(w)}###PPNav{w}"))
+                .ToArray();
+
+        private static string NavText(OpenWindow window) => window switch
+        {
+            OpenWindow.DeepDungeons => Localization.ConfigTab_DeepDungeons,
+            OpenWindow.Community => Localization.ConfigTab_Community,
+            OpenWindow.Import => Localization.ConfigTab_Import,
+            OpenWindow.Debug => Localization.ConfigTab_Debug,
+            OpenWindow.About => Localization.ConfigTab_About,
+            _ => string.Join(" ", window.ToString().SplitCamelCase()),
+        };
 
         public override void OnOpen()
         {
@@ -178,13 +198,11 @@ namespace Pal.Client.Windows
                     ImGui.Spacing();
                     ImGui.Separator();
 
-                    foreach (var window in Enum.GetValues(typeof(OpenWindow)))
+                    foreach (var (window, label) in _navItems ??= BuildNavItems())
                     {
-                        if ((OpenWindow)window == OpenWindow.None) continue;
-
-                        if (ImGui.Selectable($"{string.Join(" ", window.ToString().SplitCamelCase())}", OpenWindow == (OpenWindow)window))
+                        if (ImGui.Selectable(label, OpenWindow == window))
                         {
-                            OpenWindow = (OpenWindow)window;
+                            OpenWindow = window;
                         }
                     }
 

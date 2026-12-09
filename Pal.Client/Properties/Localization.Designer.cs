@@ -1580,5 +1580,14 @@ namespace Pal.Client.Properties {
                 return ResourceManager.GetString("pnMinimap Unavailable", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About.
+        /// </summary>
+        internal static string ConfigTab_About {
+            get {
+                return ResourceManager.GetString("ConfigTab_About", resourceCulture);
+            }
+        }
     }
 }
