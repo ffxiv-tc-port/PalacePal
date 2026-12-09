@@ -28,6 +28,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using TcUiKit;
 
 namespace Pal.Client.Windows
 {
@@ -261,9 +262,9 @@ namespace Pal.Client.Windows
                 {
                     ImGui.Indent();
                     Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Safety_Use, ref P.Config.HideTrapsOnSafety);
-                    ImGuiComponents.HelpMarker(Localization.pnHide_Traps_on_Safety_Use_Help);
+                    TcUi.InfoMarker(Localization.pnHide_Traps_on_Safety_Use_Help);
                     Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Sight_Use, ref P.Config.HideTrapsOnSight);
-                    ImGuiComponents.HelpMarker(Localization.pnHide_Traps_on_Sight_Use_Help);
+                    TcUi.InfoMarker(Localization.pnHide_Traps_on_Sight_Use_Help);
                     ImGui.Unindent();
                 }
 
@@ -284,7 +285,7 @@ namespace Pal.Client.Windows
                 {
                     ImGui.Indent();
                     Spacing(); ImGui.Checkbox(Localization.pnHide_Hoard_on_Intuition_Use, ref P.Config.HideHoardOnIntuition);
-                    ImGuiComponents.HelpMarker(Localization.pnHide_Hoard_on_Intuition_Use_Help);
+                    TcUi.InfoMarker(Localization.pnHide_Hoard_on_Intuition_Use_Help);
                     ImGui.Unindent();
                 }
 
@@ -419,8 +420,14 @@ namespace Pal.Client.Windows
 
             _switchToCommunityTab = false;
 
-            ImGui.TextWrapped(Localization.Explanation_3);
-            ImGui.TextWrapped(Localization.Explanation_4);
+            ImGuiEx.Text(Localization.ConfigTab_Community);
+            if (TcUi.InfoMarker())
+            {
+                using var tip = TcUi.BeginTooltip();
+                ImGui.TextUnformatted(Localization.Explanation_3);
+                ImGui.Spacing();
+                ImGui.TextUnformatted(Localization.Explanation_4);
+            }
 
             PalImGui.RadioButtonWrapped(Localization.Config_UploadMyDiscoveries_ShowOtherTraps, ref _mode,
                 (int)EMode.Online);
@@ -458,8 +465,15 @@ namespace Pal.Client.Windows
         private void DrawImportTab()
         {
 
-            ImGui.TextWrapped(Localization.Config_ImportExplanation1);
-            ImGui.TextWrapped(Localization.Config_ImportExplanation2);
+            ImGuiEx.Text(Localization.ConfigTab_Import);
+            if (TcUi.InfoMarker())
+            {
+                using var tip = TcUi.BeginTooltip();
+                ImGui.TextUnformatted(Localization.Config_ImportExplanation1);
+                ImGui.Spacing();
+                ImGui.TextUnformatted(Localization.Config_ImportExplanation2);
+            }
+            // 後果句留在列上，不收進說明圖示。
             ImGui.TextWrapped(Localization.Config_ImportExplanation3);
             /*ImGui.Separator();
             ImGui.TextWrapped(string.Format(Localization.Config_ImportDownloadLocation,
@@ -514,6 +528,7 @@ namespace Pal.Client.Windows
             {
                 MemoryTerritory? memoryTerritory = _floorService.GetTerritoryIfReady(_territoryState.LastTerritory);
                 ImGui.Text(string.Format(Localization.Debug_InDeepDungeon, _territoryState.LastTerritory));
+                TcUi.InfoMarker(Localization.Debug_TrapsCoffersNotDiscoveredNote);
                 ImGui.Text(string.Format(Localization.Debug_SyncState,
                     memoryTerritory?.SyncState.ToString() ?? Localization.Debug_SyncState_Unknown));
                 ImGui.Text($"{_debugState.DebugMessage}");
@@ -561,7 +576,6 @@ namespace Pal.Client.Windows
                     ImGui.Text(Localization.Debug_CouldNotQueryCount);
 
                 ImGui.Unindent();
-                ImGui.TextWrapped(Localization.Debug_TrapsCoffersNotDiscoveredNote);
             }
             else
                 ImGui.Text(Localization.Config_Debug_NotInADeepDungeon);
