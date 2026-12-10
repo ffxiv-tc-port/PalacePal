@@ -260,154 +260,166 @@ namespace Pal.Client.Windows
         private void DrawDeepDungeonItemsTab(ref bool save, ref bool saveAndClose)
         {
 
-            ImGuiEx.Text(Localization.pnTraps);
-            if (ImGuiGroup.BeginGroupBox())
+            if (ImGui.CollapsingHeader(Localization.pnTraps))
             {
-                ImGui.Checkbox(Localization.pnDisplay_Potential_Trap_Locations, ref _trapConfig.Show);
-                ImGuiComponents.HelpMarker(Localization.pnDisplay_Potential_Trap_Locations_Help);
-                Spacing(true); ImGui.ColorEdit4(Localization.pnTrap_Outline_Colour, ref P.Config.TrapColor, ImGuiColorEditFlags.NoInputs);
-                Spacing(true); ImGui.Checkbox(Localization.pnDraw_Traps_Filled, ref _trapConfig.Fill);
-                DrawCommunityThreshold("##trapThreshold", ref P.Config.CommunityTrapThreshold);
-                Spacing(true); ImGui.Checkbox(Localization.pnTrap_Kind_Labels, ref P.Config.TrapKindLabels);
-                ImGuiComponents.HelpMarker(Localization.pnTrap_Kind_Labels_Help);
-                Spacing(true); ImGui.Checkbox(Localization.pnHide_Stepped_Traps, ref P.Config.HideSteppedTraps);
-                ImGuiComponents.HelpMarker(Localization.pnHide_Stepped_Traps_Help);
-                Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Safety_Sight_Use, ref _trapConfig.OnlyVisibleAfterPomander);
-                ImGuiComponents.HelpMarker(Localization.pnHide_Traps_on_Safety_Sight_Use_Help);
-
-                // 上面那個是總開關,底下兩個是各自的魔陶器細項(預設都開)
-                using (ImRaii.Disabled(!_trapConfig.OnlyVisibleAfterPomander))
+                if (ImGuiGroup.BeginGroupBox())
                 {
-                    ImGui.Indent();
-                    Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Safety_Use, ref P.Config.HideTrapsOnSafety);
-                    TcUi.InfoMarker(Localization.pnHide_Traps_on_Safety_Use_Help);
-                    Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Sight_Use, ref P.Config.HideTrapsOnSight);
-                    TcUi.InfoMarker(Localization.pnHide_Traps_on_Sight_Use_Help);
-                    ImGui.Unindent();
-                }
+                    ImGui.Checkbox(Localization.pnDisplay_Potential_Trap_Locations, ref _trapConfig.Show);
+                    ImGuiComponents.HelpMarker(Localization.pnDisplay_Potential_Trap_Locations_Help);
+                    Spacing(true); ImGui.ColorEdit4(Localization.pnTrap_Outline_Colour, ref P.Config.TrapColor, ImGuiColorEditFlags.NoInputs);
+                    Spacing(true); ImGui.Checkbox(Localization.pnDraw_Traps_Filled, ref _trapConfig.Fill);
+                    DrawCommunityThreshold("##trapThreshold", ref P.Config.CommunityTrapThreshold);
+                    Spacing(true); ImGui.Checkbox(Localization.pnTrap_Kind_Labels, ref P.Config.TrapKindLabels);
+                    ImGuiComponents.HelpMarker(Localization.pnTrap_Kind_Labels_Help);
+                    Spacing(true); ImGui.Checkbox(Localization.pnHide_Stepped_Traps, ref P.Config.HideSteppedTraps);
+                    ImGuiComponents.HelpMarker(Localization.pnHide_Stepped_Traps_Help);
+                    Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Safety_Sight_Use, ref _trapConfig.OnlyVisibleAfterPomander);
+                    ImGuiComponents.HelpMarker(Localization.pnHide_Traps_on_Safety_Sight_Use_Help);
 
-                ImGuiGroup.EndGroupBox();
+                    // 上面那個是總開關,底下兩個是各自的魔陶器細項(預設都開)
+                    using (ImRaii.Disabled(!_trapConfig.OnlyVisibleAfterPomander))
+                    {
+                        ImGui.Indent();
+                        Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Safety_Use, ref P.Config.HideTrapsOnSafety);
+                        TcUi.InfoMarker(Localization.pnHide_Traps_on_Safety_Use_Help);
+                        Spacing(); ImGui.Checkbox(Localization.pnHide_Traps_on_Sight_Use, ref P.Config.HideTrapsOnSight);
+                        TcUi.InfoMarker(Localization.pnHide_Traps_on_Sight_Use_Help);
+                        ImGui.Unindent();
+                    }
+
+                    ImGuiGroup.EndGroupBox();
+                }
             }
 
-            ImGuiEx.Text(Localization.pnAccursed_Hoard);
-            if (ImGuiGroup.BeginGroupBox())
+            if (ImGui.CollapsingHeader(Localization.pnAccursed_Hoard))
             {
-                ImGui.Checkbox(Localization.pnDisplay_Potential_Accursed_Hoard_Coffer_Locations, ref _hoardConfig.Show);
-                ImGuiComponents.HelpMarker(Localization.pnDisplay_Potential_Accursed_Hoard_Coffer_Locations_Help);
-                Spacing(true); ImGui.ColorEdit4(Localization.pnAccursed_Hoard_Outline_Colour, ref _hoardConfig.Color, ImGuiColorEditFlags.NoInputs);
-                DrawCommunityThreshold("##hoardThreshold", ref P.Config.CommunityHoardThreshold);
-                Spacing(); ImGui.Checkbox(Localization.pnHide_Accursed_Hoard_Locations_on_Intuition_Use, ref _hoardConfig.OnlyVisibleAfterPomander);
-                ImGuiComponents.HelpMarker(Localization.pnHide_Accursed_Hoard_Locations_on_Intuition_Use_Help);
-
-                using (ImRaii.Disabled(!_hoardConfig.OnlyVisibleAfterPomander))
+                if (ImGuiGroup.BeginGroupBox())
                 {
-                    ImGui.Indent();
-                    Spacing(); ImGui.Checkbox(Localization.pnHide_Hoard_on_Intuition_Use, ref P.Config.HideHoardOnIntuition);
-                    TcUi.InfoMarker(Localization.pnHide_Hoard_on_Intuition_Use_Help);
-                    ImGui.Unindent();
+                    ImGui.Checkbox(Localization.pnDisplay_Potential_Accursed_Hoard_Coffer_Locations, ref _hoardConfig.Show);
+                    ImGuiComponents.HelpMarker(Localization.pnDisplay_Potential_Accursed_Hoard_Coffer_Locations_Help);
+                    Spacing(true); ImGui.ColorEdit4(Localization.pnAccursed_Hoard_Outline_Colour, ref _hoardConfig.Color, ImGuiColorEditFlags.NoInputs);
+                    DrawCommunityThreshold("##hoardThreshold", ref P.Config.CommunityHoardThreshold);
+                    Spacing(); ImGui.Checkbox(Localization.pnHide_Accursed_Hoard_Locations_on_Intuition_Use, ref _hoardConfig.OnlyVisibleAfterPomander);
+                    ImGuiComponents.HelpMarker(Localization.pnHide_Accursed_Hoard_Locations_on_Intuition_Use_Help);
+
+                    using (ImRaii.Disabled(!_hoardConfig.OnlyVisibleAfterPomander))
+                    {
+                        ImGui.Indent();
+                        Spacing(); ImGui.Checkbox(Localization.pnHide_Hoard_on_Intuition_Use, ref P.Config.HideHoardOnIntuition);
+                        TcUi.InfoMarker(Localization.pnHide_Hoard_on_Intuition_Use_Help);
+                        ImGui.Unindent();
+                    }
+
+                    ImGuiGroup.EndGroupBox();
                 }
-
-                ImGuiGroup.EndGroupBox();
             }
 
-            ImGuiEx.Text(Localization.pnCoffers);
-            if (ImGuiGroup.BeginGroupBox())
+            if (ImGui.CollapsingHeader(Localization.pnCoffers))
             {
-                ImGui.PushID("coffer1");
-                ImGui.Checkbox(Localization.Config_GoldCoffer_Show, ref _goldConfig.Show);
-                ImGuiComponents.HelpMarker(Localization.Config_GoldCoffers_ToolTip);
-                Spacing(true); ImGui.ColorEdit4(Localization.Config_GoldCoffer_Color, ref _goldConfig.Color, ImGuiColorEditFlags.NoInputs);
-                Spacing(true); ImGui.Checkbox(Localization.Config_GoldCoffer_Filled, ref _goldConfig.Fill);
-                Spacing(); ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.GoldText);
-                ImGui.PopID();
-
-                ImGui.Separator();
-
-                ImGui.PushID("coffer2");
-                ImGui.Checkbox(Localization.Config_SilverCoffer_Show, ref _silverConfig.Show);
-                ImGuiComponents.HelpMarker(Localization.Config_SilverCoffers_ToolTip);
-                Spacing(true); ImGui.ColorEdit4(Localization.Config_SilverCoffer_Color, ref _silverConfig.Color, ImGuiColorEditFlags.NoInputs);
-                Spacing(true); ImGui.Checkbox(Localization.Config_SilverCoffer_Filled, ref _silverConfig.Fill);
-                Spacing(); ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.SilverText);
-                ImGui.PopID();
-
-                ImGui.Separator();
-
-                ImGui.PushID("coffer3");
-                if (ImGui.Checkbox(Localization.pnDisplay_Bronze_Treasure_Coffer_Locations, ref P.Config.BronzeShow)) UpdateRender();
-                //ImGuiComponents.HelpMarker(Localization.Config_SilverCoffers_ToolTip);
-                Spacing(true); if (ImGui.ColorEdit4(Localization.pnBronze_Coffer_color, ref P.Config.BronzeColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
-                Spacing(true); if (ImGui.ColorEdit4(Localization.pnMimic_Coffer_color, ref P.Config.MimicColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
-                ImGuiComponents.HelpMarker(Localization.pnMimic_Help);
-                Spacing(true); if (ImGui.Checkbox(Localization.Config_SilverCoffer_Filled, ref P.Config.BronzeFill)) UpdateRender();
-                Spacing(); if (ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.BronzeText)) UpdateRender();
-                ImGui.PopID();
-
-                ImGuiGroup.EndGroupBox();
-            }
-
-
-            ImGuiEx.Text(Localization.pnPassages);
-            if (ImGuiGroup.BeginGroupBox())
-            {
-                if (ImGui.Checkbox(Localization.pnDisplay_Passages, ref P.Config.DisplayExit)) UpdateRender();
-                Spacing(true); if (ImGui.ColorEdit4(Localization.pnExit_Outline_Colour, ref P.Config.ExitColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
-                Spacing(true); if (ImGui.Checkbox(Localization.pnHighlight_When_Activated, ref P.Config.DisplayExitOnlyActive)) UpdateRender();
-                ImGuiComponents.HelpMarker(Localization.pnHighlight_When_Activated_Help);
-                Spacing(); if (ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.ExitText)) UpdateRender();
-
-                ImGui.Separator();
-
-                ImGui.PushID("return");
-                if (ImGui.Checkbox(Localization.pnDisplay_Return_Devices, ref P.Config.DisplayReturn)) UpdateRender();
-                ImGuiComponents.HelpMarker(Localization.pnDisplay_Return_Devices_Help);
-                Spacing(true); if (ImGui.ColorEdit4(Localization.pnReturn_Outline_Colour, ref P.Config.ReturnColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
-                Spacing(); if (ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.ReturnText)) UpdateRender();
-                ImGui.PopID();
-                ImGuiGroup.EndGroupBox();
-            }
-
-            ImGuiEx.Text(Localization.pnMinimap);
-            if (ImGuiGroup.BeginGroupBox())
-            {
-                ImGui.PushID("minimap");
-                ImGui.Checkbox(Localization.pnShow_Minimap, ref P.Config.MinimapShow);
-                ImGuiComponents.HelpMarker(Localization.pnShow_Minimap_Help);
-                Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Party, ref P.Config.MinimapParty);
-                Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Active_Only, ref P.Config.MinimapActiveOnly);
-                ImGuiComponents.HelpMarker(Localization.pnMinimap_Active_Only_Help);
-                Spacing(true); ImGui.SetNextItemWidth(160f.Scale());
-                ImGui.SliderFloat(Localization.pnMinimap_Scale, ref P.Config.MinimapScale, 0.5f, 2f);
-                P.Config.MinimapScale = Math.Clamp(P.Config.MinimapScale, 0.5f, 2f);
-                Spacing(true); ImGui.SetNextItemWidth(160f.Scale());
-                ImGui.SliderFloat(Localization.pnMinimap_Opacity, ref P.Config.MinimapOpacity, 0f, 1f);
-                P.Config.MinimapOpacity = Math.Clamp(P.Config.MinimapOpacity, 0f, 1f);
-                Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Lock, ref P.Config.MinimapLocked);
-                Spacing(); ImGui.Checkbox(Localization.pnMinimap_Click_Through, ref P.Config.MinimapClickThrough);
-                ImGuiComponents.HelpMarker(Localization.pnMinimap_Click_Through_Help);
-                ImGui.PopID();
-                ImGuiGroup.EndGroupBox();
-            }
-
-            ImGuiEx.Text(Localization.pnCommon_settings);
-            if (ImGuiGroup.BeginGroupBox())
-            {
-                ImGui.SetNextItemWidth(200f.Scale());
-                ImGui.SliderFloat(Localization.pnText_overlay_font_scale, ref P.Config.OverlayFScale, 0.1f, 5f);
-                bool overlayScaleEdited = ImGui.IsItemDeactivatedAfterEdit();
-                P.Config.OverlayFScale.ValidateRange(0.1f, 10f);
-                ImGuiComponents.HelpMarker(string.Format(Localization.pnText_overlay_font_scale_Help, OverlayStyle.BaseScale));
-                if (overlayScaleEdited)
+                if (ImGuiGroup.BeginGroupBox())
                 {
-                    // 放開滑桿才重送一次；金／銀寶箱標籤在下次重建圖層時才換字級。
-                    UpdateRender();
-                    Plugin.P._rootScope!.ServiceProvider.GetRequiredService<RenderAdapter>()._implementation.TrapLabelsNeedRefresh = true;
+                    ImGui.PushID("coffer1");
+                    ImGui.Checkbox(Localization.Config_GoldCoffer_Show, ref _goldConfig.Show);
+                    ImGuiComponents.HelpMarker(Localization.Config_GoldCoffers_ToolTip);
+                    Spacing(true); ImGui.ColorEdit4(Localization.Config_GoldCoffer_Color, ref _goldConfig.Color, ImGuiColorEditFlags.NoInputs);
+                    Spacing(true); ImGui.Checkbox(Localization.Config_GoldCoffer_Filled, ref _goldConfig.Fill);
+                    Spacing(); ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.GoldText);
+                    ImGui.PopID();
+
+                    ImGui.Separator();
+
+                    ImGui.PushID("coffer2");
+                    ImGui.Checkbox(Localization.Config_SilverCoffer_Show, ref _silverConfig.Show);
+                    ImGuiComponents.HelpMarker(Localization.Config_SilverCoffers_ToolTip);
+                    Spacing(true); ImGui.ColorEdit4(Localization.Config_SilverCoffer_Color, ref _silverConfig.Color, ImGuiColorEditFlags.NoInputs);
+                    Spacing(true); ImGui.Checkbox(Localization.Config_SilverCoffer_Filled, ref _silverConfig.Fill);
+                    Spacing(); ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.SilverText);
+                    ImGui.PopID();
+
+                    ImGui.Separator();
+
+                    ImGui.PushID("coffer3");
+                    if (ImGui.Checkbox(Localization.pnDisplay_Bronze_Treasure_Coffer_Locations, ref P.Config.BronzeShow)) UpdateRender();
+                    //ImGuiComponents.HelpMarker(Localization.Config_SilverCoffers_ToolTip);
+                    Spacing(true); if (ImGui.ColorEdit4(Localization.pnBronze_Coffer_color, ref P.Config.BronzeColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
+                    Spacing(true); if (ImGui.ColorEdit4(Localization.pnMimic_Coffer_color, ref P.Config.MimicColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
+                    ImGuiComponents.HelpMarker(Localization.pnMimic_Help);
+                    Spacing(true); if (ImGui.Checkbox(Localization.Config_SilverCoffer_Filled, ref P.Config.BronzeFill)) UpdateRender();
+                    Spacing(); if (ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.BronzeText)) UpdateRender();
+                    ImGui.PopID();
+
+                    ImGuiGroup.EndGroupBox();
                 }
-                ImGui.SetNextItemWidth(200f.Scale());
-                ImGui.SliderFloat(Localization.pnUnconfirmed_Marker_Opacity, ref P.Config.UnconfirmedMarkerAlpha, 0.05f, 1f);
-                P.Config.UnconfirmedMarkerAlpha.ValidateRange(0.05f, 1f);
-                ImGuiComponents.HelpMarker(Localization.pnUnconfirmed_Marker_Opacity_Help);
-                ImGuiGroup.EndGroupBox();
+            }
+
+
+            if (ImGui.CollapsingHeader(Localization.pnPassages))
+            {
+                if (ImGuiGroup.BeginGroupBox())
+                {
+                    if (ImGui.Checkbox(Localization.pnDisplay_Passages, ref P.Config.DisplayExit)) UpdateRender();
+                    Spacing(true); if (ImGui.ColorEdit4(Localization.pnExit_Outline_Colour, ref P.Config.ExitColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
+                    Spacing(true); if (ImGui.Checkbox(Localization.pnHighlight_When_Activated, ref P.Config.DisplayExitOnlyActive)) UpdateRender();
+                    ImGuiComponents.HelpMarker(Localization.pnHighlight_When_Activated_Help);
+                    Spacing(); if (ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.ExitText)) UpdateRender();
+
+                    ImGui.Separator();
+
+                    ImGui.PushID("return");
+                    if (ImGui.Checkbox(Localization.pnDisplay_Return_Devices, ref P.Config.DisplayReturn)) UpdateRender();
+                    ImGuiComponents.HelpMarker(Localization.pnDisplay_Return_Devices_Help);
+                    Spacing(true); if (ImGui.ColorEdit4(Localization.pnReturn_Outline_Colour, ref P.Config.ReturnColor, ImGuiColorEditFlags.NoInputs)) UpdateRender();
+                    Spacing(); if (ImGui.Checkbox(Localization.pnText_overlay, ref P.Config.ReturnText)) UpdateRender();
+                    ImGui.PopID();
+                    ImGuiGroup.EndGroupBox();
+                }
+            }
+
+            if (ImGui.CollapsingHeader(Localization.pnMinimap))
+            {
+                if (ImGuiGroup.BeginGroupBox())
+                {
+                    ImGui.PushID("minimap");
+                    ImGui.Checkbox(Localization.pnShow_Minimap, ref P.Config.MinimapShow);
+                    ImGuiComponents.HelpMarker(Localization.pnShow_Minimap_Help);
+                    Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Party, ref P.Config.MinimapParty);
+                    Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Active_Only, ref P.Config.MinimapActiveOnly);
+                    ImGuiComponents.HelpMarker(Localization.pnMinimap_Active_Only_Help);
+                    Spacing(true); ImGui.SetNextItemWidth(160f.Scale());
+                    ImGui.SliderFloat(Localization.pnMinimap_Scale, ref P.Config.MinimapScale, 0.5f, 2f);
+                    P.Config.MinimapScale = Math.Clamp(P.Config.MinimapScale, 0.5f, 2f);
+                    Spacing(true); ImGui.SetNextItemWidth(160f.Scale());
+                    ImGui.SliderFloat(Localization.pnMinimap_Opacity, ref P.Config.MinimapOpacity, 0f, 1f);
+                    P.Config.MinimapOpacity = Math.Clamp(P.Config.MinimapOpacity, 0f, 1f);
+                    Spacing(true); ImGui.Checkbox(Localization.pnMinimap_Lock, ref P.Config.MinimapLocked);
+                    Spacing(); ImGui.Checkbox(Localization.pnMinimap_Click_Through, ref P.Config.MinimapClickThrough);
+                    ImGuiComponents.HelpMarker(Localization.pnMinimap_Click_Through_Help);
+                    ImGui.PopID();
+                    ImGuiGroup.EndGroupBox();
+                }
+            }
+
+            if (ImGui.CollapsingHeader(Localization.pnCommon_settings))
+            {
+                if (ImGuiGroup.BeginGroupBox())
+                {
+                    ImGui.SetNextItemWidth(200f.Scale());
+                    ImGui.SliderFloat(Localization.pnText_overlay_font_scale, ref P.Config.OverlayFScale, 0.1f, 5f);
+                    bool overlayScaleEdited = ImGui.IsItemDeactivatedAfterEdit();
+                    P.Config.OverlayFScale.ValidateRange(0.1f, 10f);
+                    ImGuiComponents.HelpMarker(string.Format(Localization.pnText_overlay_font_scale_Help, OverlayStyle.BaseScale));
+                    if (overlayScaleEdited)
+                    {
+                        // 放開滑桿才重送一次；金／銀寶箱標籤在下次重建圖層時才換字級。
+                        UpdateRender();
+                        Plugin.P._rootScope!.ServiceProvider.GetRequiredService<RenderAdapter>()._implementation.TrapLabelsNeedRefresh = true;
+                    }
+                    ImGui.SetNextItemWidth(200f.Scale());
+                    ImGui.SliderFloat(Localization.pnUnconfirmed_Marker_Opacity, ref P.Config.UnconfirmedMarkerAlpha, 0.05f, 1f);
+                    P.Config.UnconfirmedMarkerAlpha.ValidateRange(0.05f, 1f);
+                    ImGuiComponents.HelpMarker(Localization.pnUnconfirmed_Marker_Opacity_Help);
+                    ImGuiGroup.EndGroupBox();
+                }
             }
 
             ImGui.Separator();
