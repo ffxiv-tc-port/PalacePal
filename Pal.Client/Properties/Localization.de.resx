@@ -50,4 +50,7 @@
   <!-- Agreement Window -->
   <!-- Import (chat messages) -->
   <!-- Other -->
+  <data name="ConfigTab_About">
+    <value>Über</value>
+  </data>
 </root>

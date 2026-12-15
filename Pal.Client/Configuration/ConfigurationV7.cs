@@ -40,14 +40,5 @@ namespace Pal.Client.Configuration
         {
             Accounts.RemoveAll(a => a.Server == server && a.IsUsable);
         }
-
-        public bool HasRoleOnCurrentServer(string server, string role)
-        {
-            if (Mode != EMode.Online)
-                return false;
-
-            var account = FindAccount(server);
-            return account == null || account.CachedRoles.Contains(role);
-        }
     }
 }

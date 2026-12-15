@@ -22,10 +22,12 @@ namespace Pal.Client.Floors.Tasks
 
         protected override void Run(PalClientContext dbContext, ILogger<MarkLocalSeen> logger)
         {
+            // 鎖內不寫 log（ILogger 走 Serilog sink：自己有鎖、還會做檔案 I/O）。
+            logger.LogInformation("Marking {Count} locations as seen locally in territory {Territory}", _locations.Count,
+                _territory.TerritoryType);
+
             lock (_territory.LockObj)
             {
-                logger.LogInformation("Marking {Count} locations as seen locally in territory {Territory}", _locations.Count,
-                    _territory.TerritoryType);
                 List<int> localIds = _locations.Select(l => l.LocalId).Where(x => x != null).Cast<int>().ToList();
                 dbContext.Locations
                     .Where(loc => localIds.Contains(loc.LocalId))

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Pal.Client.Configuration;
 using Pal.Client.DependencyInjection;
@@ -34,8 +35,21 @@ namespace Pal.Client.Scheduled
             {
                 recreateLayout = true;
 
-                _importService.RemoveById(queued.ExportId);
-                _configWindow.UpdateLastImport();
+                // 刪庫＋全庫清理比照匯入放到背景，不卡框架執行緒；結束時 ResetAll，本區由 FrameworkService 重新載入。
+                Guid exportId = queued.ExportId;
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        _importService.RemoveById(exportId);
+                        _configWindow.UpdateLastImport();
+                        _logger.LogInformation("Undo import {ExportId} complete", exportId);
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.LogError(e, "Undo import {ExportId} failed", exportId);
+                    }
+                });
             }
         }
     }

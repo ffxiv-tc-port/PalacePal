@@ -23,22 +23,14 @@ namespace Pal.Client.Floors.Tasks
 
         protected override void Run(PalClientContext dbContext, ILogger<SaveNewLocations> logger)
         {
-            Run(_territory, dbContext, logger, _newLocations);
-        }
+            // 鎖內不寫 log（ILogger 走 Serilog sink：自己有鎖、還會做檔案 I/O）。
+            logger.LogInformation("Saving {Count} new locations for territory {Territory}", _newLocations.Count,
+                _territory.TerritoryType);
 
-        public static void Run<T>(
-            MemoryTerritory territory,
-            PalClientContext dbContext,
-            ILogger<T> logger,
-            List<PersistentLocation> locations)
-        {
-            lock (territory.LockObj)
+            lock (_territory.LockObj)
             {
-                logger.LogInformation("Saving {Count} new locations for territory {Territory}", locations.Count,
-                    territory.TerritoryType);
-
                 Dictionary<PersistentLocation, ClientLocation> mapping =
-                    locations.ToDictionary(x => x, x => ToDatabaseLocation(x, territory.TerritoryType));
+                    _newLocations.ToDictionary(x => x, x => ToDatabaseLocation(x, _territory.TerritoryType));
                 dbContext.Locations.AddRange(mapping.Values);
                 dbContext.SaveChanges();
 
@@ -60,6 +52,7 @@ namespace Pal.Client.Floors.Tasks
                 Z = location.Position.Z,
                 Seen = location.Seen,
                 Source = location.Source,
+                CommunityConfirmations = location.CommunityConfirmations,
                 SinceVersion = typeof(Plugin).Assembly.GetName().Version!.ToString(),
             };
         }

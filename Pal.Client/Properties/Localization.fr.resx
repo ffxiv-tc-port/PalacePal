@@ -304,4 +304,7 @@ Il n'y a pas de synchronisation avec les autres joueurs ni de sauvegarde entre l
         <value>Échec de l'import : fichier invalide.</value>
     </data>
   <!-- Other -->
+  <data name="ConfigTab_About">
+    <value>À propos</value>
+  </data>
 </root>

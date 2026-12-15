@@ -38,6 +38,9 @@ namespace Pal.Client.Database.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("CommunityConfirmations")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Seen")
                         .HasColumnType("INTEGER");
 
